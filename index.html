@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>منصة النبراس التعليمية | مستر أشرف فكري</title>
+    
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-firestore-compat.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <style>
+        :root {
+            --primary: #8b0000;
+            --white: #ffffff;
+            --gray: #f4f4f4;
+            --designer-color: #007bff;
+        }
+
+        body, html {
+            margin: 0; padding: 0; min-height: 100vh;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, var(--white) 60%, var(--primary) 150%);
+            background-attachment: fixed;
+            color: #333;
+        }
+
+        .big-title {
+            font-size: 45px; font-weight: 900; color: var(--primary);
+            text-align: center; margin: 30px 0;
+            text-shadow: 2px 2px 5px rgba(0,0,0,0.1);
+        }
+
+        .designer-name {
+            color: var(--designer-color); font-weight: bold;
+            font-size: 18px; text-align: center; display: block; margin-bottom: 20px;
+        }
+
+        .page {
+            display: none; 
+            opacity: 0;
+            padding: 20px;
+            max-width: 800px;
+            margin: 0 auto;
+            visibility: hidden;
+        }
+
+        .page.active-page {
+            display: block !important;
+            opacity: 1 !important;
+            visibility: visible !important;
+            animation: fadeIn 0.5s forwards;
+        }
+
+        @keyframes fadeIn { 
+            from { opacity: 0; transform: translateY(10px); } 
+            to { opacity: 1; transform: translateY(0); } 
+        }
+
+        .card {
+            background: white; border-radius: 20px; padding: 30px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.1);
+            border-bottom: 5px solid var(--primary); margin-bottom: 20px;
+        }
+
+        .btn {
+            padding: 15px 25px; border: none; border-radius: 12px;
+            cursor: pointer; font-weight: bold; font-size: 16px;
+            transition: 0.3s; width: 100%; margin: 10px 0;
+        }
+        .btn-main { background: var(--primary); color: white; }
+        .btn-main:hover { opacity: 0.9; transform: scale(1.01); }
+        .btn-success { background: #28a745; color: white; width: auto; }
+        .btn-danger { background: #dc3545; color: white; width: auto; }
+        .btn-warning { background: #ffc107; color: black; width: auto; }
+
+        input {
+            width: 100%; padding: 12px; margin: 8px 0;
+            border: 2px solid #ddd; border-radius: 10px;
+            box-sizing: border-box; font-size: 16px; text-align: center;
+        }
+
+        .code-box {
+            font-size: 30px; color: var(--primary);
+            background: #fff5f5; border: 3px dashed var(--primary);
+            padding: 20px; border-radius: 15px; margin: 20px 0;
+            font-weight: 800;
+        }
+
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { padding: 15px; border-bottom: 1px solid #eee; text-align: center; }
+        th { background: var(--primary); color: white; }
+        
+        .option-input { border-right: 5px solid #ccc; }
+        .correct-option { border-right: 5px solid #28a745; background: #f0fff4; }
+    </style>
+</head>
+<body>
+
+    <div class="big-title">النبراس</div>
+    <div class="designer-name">المصمم عمار ياسر الرقم 01281872620</div>
+
+    <div id="page-home" class="page active-page">
+        <div class="card" style="text-align: center;">
+            <h2 style="color: var(--primary);">مرحباً بك في منصة اللغة العربية</h2>
+            <button class="btn btn-main" onclick="nav('page-login')">تسجيل دخول الطالب</button>
+            <button class="btn" style="background: #333; color: white;" onclick="nav('page-register')">تسجيل طالب جديد</button>
+            <hr>
+            <button class="btn" style="color: #666; font-size: 14px;" onclick="adminAuth()">دخول الإدارة</button>
+        </div>
+    </div>
+
+    <div id="page-register" class="page">
+        <div class="card">
+            <h3>إنشاء حساب جديد</h3>
+            <input type="text" id="reg-name" placeholder="اسم الطالب بالكامل">
+            <input type="text" id="reg-father" placeholder="اسم الأب">
+            <input type="tel" id="reg-phone" placeholder="رقم هاتف الطالب">
+            <input type="tel" id="reg-parent" placeholder="رقم هاتف ولي الأمر">
+            <button class="btn btn-main" onclick="handleRegister()">إرسال البيانات والحصول على الكود</button>
+            <button class="btn" onclick="nav('page-home')">رجوع</button>
+        </div>
+    </div>
+
+    <div id="page-display-code" class="page">
+        <div class="card" style="text-align: center;">
+            <h3 style="color: #28a745;">تم حفظ بياناتك بنجاح!</h3>
+            <p>كود الدخول الخاص بك هو:</p>
+            <div class="code-box" id="new-student-code">N-0000</div>
+            <p style="font-weight: bold; color: var(--primary);">⚠️ صور الشاشة الآن! لن تدخل بدونه.</p>
+            <button class="btn btn-main" onclick="nav('page-home')">الذهاب للرئيسية للدخول</button>
+        </div>
+    </div>
+
+    <div id="page-login" class="page">
+        <div class="card">
+            <h3>تسجيل دخول</h3>
+            <input type="text" id="login-name" placeholder="اسم الطالب">
+            <input type="text" id="login-code" placeholder="كود الطالب (مثال: N-1234)">
+            <button class="btn btn-main" onclick="handleLogin()">دخول للمنصة</button>
+            <button class="btn" onclick="nav('page-home')">رجوع</button>
+        </div>
+    </div>
+
+    <div id="page-admin" class="page">
+        <div class="card">
+            <h2>لوحة الإدارة</h2>
+            <div style="display: flex; gap: 10px; overflow-x: auto; margin-bottom: 20px;">
+                <button class="btn-success btn" style="width: auto;" onclick="loadAdminStudents()">الطلاب</button>
+                <button class="btn-main btn" style="width: auto;" onclick="loadAdminQuestions()">الأسئلة</button>
+                <button class="btn-warning btn" style="width: auto;" onclick="showStats()">الإحصائيات</button>
+                <button class="btn-danger btn" style="width: auto;" onclick="location.reload()">خروج</button>
+            </div>
+            <div id="admin-content"></div>
+            <canvas id="adminChart" style="max-height: 300px; display: none; margin: 20px auto;"></canvas>
+        </div>
+    </div>
+
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyDDUR6IdJ-eQW72CN0pB0B6sqxBxZkefKg",
+            authDomain: "al-nibras-in-the-arabic.firebaseapp.com",
+            projectId: "al-nibras-in-the-arabic",
+            storageBucket: "al-nibras-in-the-arabic.firebasestorage.app",
+            messagingSenderId: "45491370927",
+            appId: "1:45491370927:web:55dfc130d71b2257e1cd5a"
+        };
+
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
+
+        window.nav = function(pageId) {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active-page'));
+            const target = document.getElementById(pageId);
+            if(target) target.classList.add('active-page');
+            window.scrollTo(0,0);
+        }
+
+        window.generateCode = function() {
+            return 'N-' + Math.floor(1000 + Math.random() * 9000);
+        }
+
+        window.handleRegister = async function() {
+            const name = document.getElementById('reg-name').value.trim();
+            const father = document.getElementById('reg-father').value.trim();
+            const phone = document.getElementById('reg-phone').value.trim();
+            const parent = document.getElementById('reg-parent').value.trim();
+            const code = generateCode();
+            if(!name || !phone || !parent) return alert("اكمل كافة البيانات");
+            try {
+                await db.collection("students").add({
+                    name, father, phone, parentPhone: parent,
+                    studentCode: code, status: 'pending', score: 0, date: new Date().toLocaleDateString()
+                });
+                document.getElementById('new-student-code').innerText = code;
+                nav('page-display-code');
+            } catch (e) { alert("حدث خطأ في الشبكة"); }
+        }
+
+        window.handleLogin = async function() {
+            const name = document.getElementById('login-name').value.trim();
+            const code = document.getElementById('login-code').value.trim();
+            try {
+                const res = await db.collection("students").where("name", "==", name).where("studentCode", "==", code).get();
+                if(res.empty) return alert("الاسم أو الكود خطأ");
+                const user = res.docs[0].data();
+                if(user.status !== 'active') return alert("حسابك لم يتم تفعيله من المستر بعد.");
+                alert("أهلاً بك يا بطل في النبراس!");
+            } catch (e) { alert("خطأ في تسجيل الدخول"); }
+        }
+
+        window.adminAuth = function() {
+            const pw = prompt("كلمة سر المستر:");
+            if(pw === "أشرف فكري") nav('page-admin');
+        }
+
+        window.updateStatus = async function(id, newStatus) {
+            try {
+                await db.collection("students").doc(id).update({status: newStatus});
+                alert("تم تحديث حالة الطالب");
+                loadAdminStudents(); 
+            } catch (e) { alert("فشل التحديث"); }
+        }
+
+        window.loadAdminStudents = async function() {
+            hideChart();
+            const container = document.getElementById('admin-content');
+            container.innerHTML = "جاري التحميل...";
+            try {
+                const snap = await db.collection("students").get();
+                let html = `<h3>إدارة الطلاب</h3>
+                <input type="text" id="studentSearch" placeholder="ابحث عن اسم الطالب..." onkeyup="filterStudents()">
+                <table id="studentsTable"><tr><th>الاسم</th><th>الكود</th><th>الحالة</th><th>الإجراء</th></tr>`;
+                
+                snap.forEach(doc => {
+                    const s = doc.data();
+                    const id = doc.id;
+                    html += `<tr>
+                        <td>${s.name}</td>
+                        <td style="font-weight:bold; color:red">${s.studentCode}</td>
+                        <td>${s.status}</td>
+                        <td>
+                            <button class="btn-success" style="padding:5px; border-radius:5px; cursor:pointer" onclick="updateStatus('${id}', 'active')">تفعيل</button>
+                            <button class="btn-danger" style="padding:5px; border-radius:5px; cursor:pointer" onclick="updateStatus('${id}', 'blocked')">حظر</button>
+                        </td>
+                    </tr>`;
+                });
+                html += `</table>`;
+                container.innerHTML = html;
+            } catch (e) { container.innerHTML = "خطأ في تحميل البيانات"; }
+        }
+
+        window.filterStudents = function() {
+            let input = document.getElementById('studentSearch');
+            let filter = input.value.toLowerCase();
+            let table = document.getElementById('studentsTable');
+            let tr = table.getElementsByTagName('tr');
+            for (let i = 1; i < tr.length; i++) {
+                let td = tr[i].getElementsByTagName('td')[0];
+                if (td) {
+                    let txtValue = td.textContent || td.innerText;
+                    tr[i].style.display = txtValue.toLowerCase().indexOf(filter) > -1 ? "" : "none";
+                }
+            }
+        }
+
+        window.loadAdminQuestions = async function() {
+            hideChart();
+            const container = document.getElementById('admin-content');
+            container.innerHTML = `
+                <div class="card">
+                    <h3>إضافة سؤال جديد (اختيار من متعدد)</h3>
+                    <input id="q-text" placeholder="اكتب نص السؤال هنا...">
+                    <input id="q-ans1" class="correct-option" placeholder="الإجابة الصحيحة">
+                    <input id="q-ans2" class="option-input" placeholder="خيار خطأ 1">
+                    <input id="q-ans3" class="option-input" placeholder="خيار خطأ 2">
+                    <input id="q-ans4" class="option-input" placeholder="خيار خطأ 3">
+                    <button class="btn btn-main" onclick="saveQuestion()">حفظ السؤال</button>
+                </div>
+                <div id="questions-list"></div>`;
+            
+            const snap = await db.collection("questions").get();
+            let qHtml = "";
+            snap.forEach(doc => {
+                const data = doc.data();
+                qHtml += `
+                <div style="border-bottom:1px solid #ddd; padding:15px; margin-bottom:10px; background:white; border-radius:10px">
+                    <div style="display:flex; justify-content:space-between; align-items:center">
+                        <strong>${data.text}</strong>
+                        <button onclick="deleteQuestion('${doc.id}')" style="color:red; background:none; border:none; cursor:pointer; font-weight:bold">حذف</button>
+                    </div>
+                </div>`;
+            });
+            document.getElementById('questions-list').innerHTML = qHtml;
+        }
+
+        window.saveQuestion = async function() {
+            const text = document.getElementById('q-text').value.trim();
+            const correct = document.getElementById('q-ans1').value.trim();
+            const opt2 = document.getElementById('q-ans2').value.trim();
+            const opt3 = document.getElementById('q-ans3').value.trim();
+            const opt4 = document.getElementById('q-ans4').value.trim();
+
+            if(!text || !correct || !opt2) return alert("يرجى كتابة السؤال والإجابة الصحيحة وخيار خطأ واحد على الأقل");
+
+            const options = [correct, opt2];
+            if(opt3) options.push(opt3);
+            if(opt4) options.push(opt4);
+
+            await db.collection("questions").add({ text, correct, options, date: new Date() });
+            alert("تم حفظ السؤال بنجاح");
+            loadAdminQuestions();
+        }
+
+        window.deleteQuestion = async function(id) {
+            if(confirm("هل تريد حذف هذا السؤال؟")) {
+                await db.collection("questions").doc(id).delete();
+                loadAdminQuestions();
+            }
+        }
+
+        window.hideChart = function() {
+            const chart = document.getElementById('adminChart');
+            if(chart) chart.style.display = 'none';
+        }
+
+        window.showStats = async function() {
+            const container = document.getElementById('admin-content');
+            container.innerHTML = "<h3>إحصائيات الطلاب</h3>";
+            const snap = await db.collection("students").get();
+            let active = 0, blocked = 0, pending = 0;
+            snap.forEach(doc => {
+                const s = doc.data();
+                if(s.status === 'active') active++;
+                else if(s.status === 'blocked') blocked++;
+                else pending++;
+            });
+
+            const canvas = document.getElementById('adminChart');
+            canvas.style.display = 'block';
+            if(window.myChart) window.myChart.destroy();
+            window.myChart = new Chart(canvas, {
+                type: 'doughnut',
+                data: {
+                    labels: ['نشط', 'محظور', 'قيد الانتظار'],
+                    datasets: [{
+                        data: [active, blocked, pending],
+                        backgroundColor: ['#28a745', '#dc3545', '#ffc107'],
+                        borderWidth: 2
+                    }]
+                }
+            });
+        }
+    </script>
+</body>
+</html>
